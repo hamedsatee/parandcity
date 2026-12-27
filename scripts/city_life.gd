@@ -6,19 +6,21 @@ var rng := RandomNumberGenerator.new()
 var traffic: Array[Dictionary] = []
 var walkers: Array[Dictionary] = []
 var road_segments: Array[Dictionary] = []
+var cars: Array[Node3D] = []
 
 
 func setup(segments: Array[Dictionary]) -> void:
 	rng.randomize()
 	road_segments = segments
-	_spawn_walkers(36)
-	_spawn_cars(18)
-	_spawn_honda_125s(10)
+	_spawn_walkers(24)
+	_spawn_cars(12)
 
 
 func _process(delta: float) -> void:
 	for actor in traffic:
 		var node: Node3D = actor["node"]
+		if bool(actor.get("player_controlled", false)):
+			continue
 		var a: Vector3 = actor["a"]
 		var b: Vector3 = actor["b"]
 		var t: float = fposmod(float(actor["t"]) + delta * float(actor["speed"]) / maxf(a.distance_to(b), 1.0), 1.0)
@@ -66,22 +68,8 @@ func _spawn_cars(amount: int) -> void:
 		var car := Node3D.new()
 		add_child(car)
 		_add_car_model(car, [Color(0.78,0.12,0.10), Color(0.12,0.22,0.72), Color(0.82,0.82,0.78), Color(0.12,0.12,0.13), Color(0.72,0.62,0.18)][i % 5])
-		traffic.append({"node": car, "a": a, "b": b, "t": rng.randf(), "speed": rng.randf_range(5.0, 9.0)})
-
-
-func _spawn_honda_125s(amount: int) -> void:
-	if road_segments.is_empty():
-		return
-	for i in range(amount):
-		var segment: Dictionary = road_segments[rng.randi_range(0, road_segments.size() - 1)]
-		var a: Vector3 = segment["a"]
-		var b: Vector3 = segment["b"]
-		if a.distance_to(b) < 10.0:
-			continue
-		var bike := Node3D.new()
-		add_child(bike)
-		_add_honda_125_model(bike)
-		traffic.append({"node": bike, "a": a, "b": b, "t": rng.randf(), "speed": rng.randf_range(4.0, 7.0)})
+		cars.append(car)
+		traffic.append({"node": car, "a": a, "b": b, "t": rng.randf(), "speed": rng.randf_range(5.0, 9.0), "player_controlled": false})
 
 
 func _random_sidewalk_point() -> Vector3:
@@ -156,3 +144,21 @@ func _add_honda_125_model(parent: Node3D) -> void:
 	_box(parent, Vector3(0, 1.48, 0.63), Vector3(0.82, 0.07, 0.09), black)
 	_cylinder(parent, Vector3(0, 1.08, 1.02), 0.16, 0.12, Color(1.0,0.9,0.62))
 	_box(parent, Vector3(0, 0.72, -0.12), Vector3(0.32, 0.38, 0.34), metal)
+
+
+func find_nearest_car(origin: Vector3, max_distance: float) -> Node3D:
+	var nearest: Node3D
+	var best_distance := max_distance
+	for car in cars:
+		var distance := origin.distance_to(car.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = car
+	return nearest
+
+
+func set_car_controlled(car: Node3D, controlled: bool) -> void:
+	for actor in traffic:
+		if actor["node"] == car:
+			actor["player_controlled"] = controlled
+			return
