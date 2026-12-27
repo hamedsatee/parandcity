@@ -6,6 +6,7 @@ const MAP_ORIGIN := Vector2(50.95, 35.49) # longitude, latitude
 const CITY_LIFE_SCRIPT = preload("res://scripts/city_life.gd")
 
 var player: CharacterBody3D
+var player_camera: Camera3D
 var road_segments: Array[Dictionary] = []
 var city_life: Node3D
 var active_vehicle: Node3D
@@ -26,8 +27,8 @@ func _process(delta: float) -> void:
 		_toggle_vehicle()
 	if active_vehicle != null and player != null:
 		var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		var camera_forward := -player.camera.global_basis.z
-		var camera_right := player.camera.global_basis.x
+		var camera_forward := -player_camera.global_basis.z
+		var camera_right := player_camera.global_basis.x
 		var direction := camera_right * input_vector.x + camera_forward * -input_vector.y
 		direction.y = 0.0
 		if direction.length() > 0.01:
@@ -247,6 +248,7 @@ func _spawn_city_life() -> void:
 
 func _spawn_player() -> void:
 	player = PLAYER_SCENE.instantiate()
+	player_camera = player.get_node("CameraPivot/SpringArm3D/Camera3D") as Camera3D
 	player.position = Vector3(0, 0.2, 0)
 	add_child(player)
 
