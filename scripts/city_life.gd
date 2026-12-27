@@ -14,6 +14,7 @@ func setup(segments: Array[Dictionary]) -> void:
 	road_segments = segments
 	_spawn_walkers(24)
 	_spawn_cars(12)
+	_spawn_motorcycles(10)
 
 
 func _process(delta: float) -> void:
@@ -70,6 +71,30 @@ func _spawn_cars(amount: int) -> void:
 		_add_car_model(car, [Color(0.78,0.12,0.10), Color(0.12,0.22,0.72), Color(0.82,0.82,0.78), Color(0.12,0.12,0.13), Color(0.72,0.62,0.18)][i % 5])
 		cars.append(car)
 		traffic.append({"node": car, "a": a, "b": b, "t": rng.randf(), "speed": rng.randf_range(5.0, 9.0), "player_controlled": false})
+
+
+func _spawn_motorcycles(amount: int) -> void:
+	if road_segments.is_empty():
+		return
+	for i in range(amount):
+		var segment: Dictionary = road_segments[rng.randi_range(0, road_segments.size() - 1)]
+		var a: Vector3 = segment["a"]
+		var b: Vector3 = segment["b"]
+		if a.distance_to(b) < 8.0:
+			continue
+		var bike := Node3D.new()
+		bike.name = "Honda125_%02d" % (i + 1)
+		add_child(bike)
+		_add_honda_125_model(bike)
+		cars.append(bike)
+		traffic.append({
+			"node": bike,
+			"a": a,
+			"b": b,
+			"t": rng.randf(),
+			"speed": rng.randf_range(4.0, 7.0),
+			"player_controlled": false
+		})
 
 
 func _random_sidewalk_point() -> Vector3:
