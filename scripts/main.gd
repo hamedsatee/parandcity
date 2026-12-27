@@ -1,6 +1,8 @@
 extends Node3D
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
+const MAP_DATA_PATH := "res://data/parand_phases_1_6.json"
+const MAP_ORIGIN := Vector2(50.95, 35.49) # longitude, latitude
 
 var player: CharacterBody3D
 
@@ -51,29 +53,106 @@ func _create_world() -> void:
 	sun.shadow_enabled = true
 	add_child(sun)
 
-	_add_box(Vector3(0, -0.3, 0), Vector3(180, 0.5, 180), Color(0.32, 0.43, 0.29), true)
+	_add_box(Vector3(0, -0.3, 0), Vector3(10000, 0.5, 10000), Color(0.32, 0.43, 0.29), true)
 
 
 func _create_city() -> void:
-	# Main roads crossing the test area.
+	if FileAccess.file_exists(MAP_DATA_PATH):
+		_load_osm_city()
+	else:
+		push_warning("OSM map data not found. Using the small prototype placeholder city.")
+		_create_placeholder_city()
+
+
+func _load_osm_city() -> void:
+	var file := FileAccess.open(MAP_DATA_PATH, FileAccess.READ)
+	if file == null:
+		push_error("Could not open Parand OSM map data.")
+		_create_placeholder_city()
+		return
+
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not parsed is Dictionary or not parsed.has("features"):
+		push_error("Parand OSM map data has an invalid format.")
+		_create_placeholder_city()
+		return
+
+	var road_count := 0
+	var building_count := 0
+	for feature in parsed["features"]:
+		if not feature is Dictionary:
+			continue
+		var points: Array = feature.get("points", [])
+		if points.size() < 2:
+			continue
+		match str(feature.get("kind", "")):
+			"road":
+				_create_road(points, float(feature.get("width", 6.0)))
+				road_count += 1
+			"building":
+				_create_building(points, float(feature.get("height", 6.0)))
+				building_count += 1
+
+	print("PRAND CITY OSM loaded: ", road_count, " road segments, ", building_count, " buildings.")
+
+
+func _create_road(points: Array, road_width: float) -> void:
+	var width := clampf(road_width, 2.5, 24.0)
+	for i in range(points.size() - 1):
+		var a: Vector2 = Vector2(float(points[i][0]), float(points[i][1]))
+		var b: Vector2 = Vector2(float(points[i + 1][0]), float(points[i + 1][1]))
+		var length := a.distance_to(b)
+		if length < 1.0:
+			continue
+		var center := (a + b) * 0.5
+		var road := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(width, 0.12, length)
+		road.mesh = mesh
+		road.position = Vector3(center.x, 0.0, center.y)
+		road.rotation.y = atan2(b.x - a.x, b.y - a.y)
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.14, 0.15, 0.16)
+		material.roughness = 1.0
+		road.material_override = material
+		add_child(road)
+
+
+func _create_building(points: Array, building_height: float) -> void:
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	for point in points:
+		var x := float(point[0])
+		var z := float(point[1])
+		min_x = minf(min_x, x)
+		max_x = maxf(max_x, x)
+		min_z = minf(min_z, z)
+		max_z = maxf(max_z, z)
+
+	var width := maxf(max_x - min_x, 2.0)
+	var depth := maxf(max_z - min_z, 2.0)
+	if width * depth > 12000.0:
+		return
+	var height := clampf(building_height, 3.0, 60.0)
+	var center := Vector3((min_x + max_x) * 0.5, height * 0.5, (min_z + max_z) * 0.5)
+	var tint := Color(0.68, 0.65, 0.59)
+	_add_box(center, Vector3(width, height, depth), tint, true)
+
+
+func _create_placeholder_city() -> void:
 	_add_box(Vector3(0, -0.02, 0), Vector3(180, 0.08, 9), Color(0.16, 0.17, 0.18), false)
 	_add_box(Vector3(0, 0.0, 0), Vector3(9, 0.09, 180), Color(0.16, 0.17, 0.18), false)
-
-	# Simple block layout; these are placeholders, not a surveyed map of Parand.
 	for x in range(-3, 4):
 		for z in range(-3, 4):
 			if abs(x) <= 1 and abs(z) <= 1:
 				continue
 			var height := 5.0 + float(((x * 7 + z * 11) % 4 + 4) % 4) * 2.0
-			var width := 7.0 + float((abs(x + z) % 3))
-			var depth := 7.0 + float((abs(x - z) % 3))
-			var building_color := Color(0.66, 0.64, 0.59)
-			if (x + z) % 2 == 0:
-				building_color = Color(0.72, 0.69, 0.62)
 			_add_box(
 				Vector3(float(x) * 23.0, height / 2.0, float(z) * 23.0),
-				Vector3(width, height, depth),
-				building_color,
+				Vector3(8.0, height, 8.0),
+				Color(0.68, 0.65, 0.59),
 				true
 			)
 
@@ -82,7 +161,6 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.92
-
 	var mesh := BoxMesh.new()
 	mesh.size = size
 
@@ -93,7 +171,6 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 		mesh_instance.mesh = mesh
 		mesh_instance.material_override = material
 		body.add_child(mesh_instance)
-
 		var collision := CollisionShape3D.new()
 		var shape := BoxShape3D.new()
 		shape.size = size
@@ -118,12 +195,10 @@ func _create_mobile_controls() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileControls"
 	add_child(layer)
-
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_PASS
 	layer.add_child(root)
-
 	_make_hold_button(root, "◀", "move_left", Vector2(28, -112), Vector2(92, -48), false)
 	_make_hold_button(root, "▶", "move_right", Vector2(164, -112), Vector2(228, -48), false)
 	_make_hold_button(root, "▲", "move_forward", Vector2(96, -180), Vector2(160, -116), false)
@@ -146,7 +221,6 @@ func _make_hold_button(
 	button.add_theme_font_size_override("font_size", 22)
 	button.add_theme_color_override("font_color", Color(0.08, 0.09, 0.1))
 	button.add_theme_color_override("font_pressed_color", Color(0.05, 0.05, 0.05))
-
 	if right_side:
 		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	else:
