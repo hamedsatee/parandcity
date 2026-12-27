@@ -204,6 +204,7 @@ func _create_mobile_controls() -> void:
 	_make_hold_button(root, "▲", "move_forward", Vector2(96, -180), Vector2(160, -116), false)
 	_make_hold_button(root, "▼", "move_back", Vector2(96, -108), Vector2(160, -44), false)
 	_make_hold_button(root, "پرش", "jump", Vector2(-124, -104), Vector2(-28, -28), true)
+	_add_map_attribution(root)
 
 
 func _make_hold_button(
@@ -232,3 +233,16 @@ func _make_hold_button(
 	button.button_down.connect(func() -> void: Input.action_press(action_name))
 	button.button_up.connect(func() -> void: Input.action_release(action_name))
 	parent.add_child(button)
+
+
+func _add_map_attribution(parent: Control) -> void:
+	var attribution := Label.new()
+	attribution.text = "Map data © OpenStreetMap contributors (ODbL)"
+	attribution.add_theme_font_size_override("font_size", 12)
+	attribution.modulate = Color(1, 1, 1, 0.85)
+	attribution.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	attribution.offset_left = 12
+	attribution.offset_top = 10
+	attribution.offset_right = 390
+	attribution.offset_bottom = 30
+	parent.add_child(attribution)
