@@ -2,6 +2,7 @@
 """Convert a small Overpass JSON extract into compact local game coordinates."""
 import json
 import math
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,18 @@ def local_xy(lat: float, lon: float) -> list[float]:
     x = (lon - ORIGIN_LON) * METERS_PER_DEG_LON
     z = -(lat - ORIGIN_LAT) * METERS_PER_DEG_LAT
     return [round(x, 2), round(z, 2)]
+
+
+def numeric_tag(value, default: float) -> float:
+    """Read the first numeric value from OSM tags such as '12 m' or '3;4'."""
+    match = re.search(r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)", str(value))
+    if not match:
+        return default
+    try:
+        number = float(match.group(0))
+        return number if math.isfinite(number) else default
+    except ValueError:
+        return default
 
 
 def road_width(tags: dict) -> float:
@@ -36,28 +49,35 @@ def main() -> None:
     for element in raw.get("elements", []):
         if element.get("type") != "way":
             continue
-        tags = element.get("tags", {})
-        geometry = element.get("geometry", [])
+        tags = element.get("tags") or {}
+        geometry = element.get("geometry") or []
         if len(geometry) < 2:
             continue
-        points = [local_xy(float(p["lat"]), float(p["lon"])) for p in geometry]
+        try:
+            points = [
+                local_xy(float(point["lat"]), float(point["lon"]))
+                for point in geometry
+            ]
+        except (KeyError, TypeError, ValueError):
+            continue
+
         if "highway" in tags:
             features.append({
                 "kind": "road",
                 "width": road_width(tags),
                 "points": points,
             })
+
         if "building" in tags and len(points) >= 3:
-            try:
-                levels = float(tags.get("building:levels", 2))
-            except (TypeError, ValueError):
-                levels = 2.0
-            height = float(tags.get("height", levels * 3.0))
+            levels = numeric_tag(tags.get("building:levels", 2), 2.0)
+            height = numeric_tag(tags.get("height"), levels * 3.0)
             features.append({
                 "kind": "building",
                 "height": max(3.0, min(height, 60.0)),
                 "points": points,
             })
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(
         json.dumps({
             "source": "OpenStreetMap",
