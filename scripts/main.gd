@@ -58,6 +58,7 @@ func _setup_input() -> void:
 	_add_key_action("move_left", KEY_A)
 	_add_key_action("move_right", KEY_D)
 	_add_key_action("jump", KEY_SPACE)
+	_add_key_action("sprint", KEY_SHIFT)
 	_add_key_action("interact", KEY_E)
 	_add_key_action("interact", KEY_E)
 	_add_key_action("move_forward", KEY_UP)
@@ -252,6 +253,7 @@ func _create_mobile_controls() -> void:
 	_make_hold_button(root, "▲", "move_forward", Vector2(96, -180), Vector2(160, -116), false)
 	_make_hold_button(root, "▼", "move_back", Vector2(96, -108), Vector2(160, -44), false)
 	_make_hold_button(root, "پرش", "jump", Vector2(-124, -104), Vector2(-28, -28), true)
+	_make_hold_button(root, "دویدن", "sprint", Vector2(-270, -104), Vector2(-132, -28), true)
 	var enter_button := Button.new()
 	enter_button.text = "سوار / پیاده"
 	enter_button.focus_mode = Control.FOCUS_NONE
