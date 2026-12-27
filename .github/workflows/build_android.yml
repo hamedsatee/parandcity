@@ -1,0 +1,38 @@
+name: Build PRAND CITY Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare build directory
+        run: mkdir -p build
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        run: godot --headless --path . --export-debug "Android" build/PRAND_CITY.apk
+
+      - name: Verify APK
+        run: test -s build/PRAND_CITY.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PRAND-CITY-Android-APK
+          path: build/PRAND_CITY.apk
+          if-no-files-found: error
+          retention-days: 30
