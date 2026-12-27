@@ -1,0 +1,12 @@
+# Godot generated files
+.godot/
+.import/
+export.cfg
+*.translation
+
+# Exported builds
+build/
+exports/
+*.apk
+*.aab
+*.pck
