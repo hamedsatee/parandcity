@@ -3,14 +3,17 @@ extends Node3D
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player.tscn")
 const MAP_DATA_PATH := "res://data/parand_phases_1_6.json"
 const MAP_ORIGIN := Vector2(50.95, 35.49) # longitude, latitude
+const CITY_LIFE_SCRIPT = preload("res://scripts/city_life.gd")
 
 var player: CharacterBody3D
+var road_segments: Array[Dictionary] = []
 
 
 func _ready() -> void:
 	_setup_input()
 	_create_world()
 	_create_city()
+	_spawn_city_life()
 	_spawn_player()
 	_create_mobile_controls()
 
@@ -105,6 +108,7 @@ func _create_road(points: Array, road_width: float) -> void:
 		if length < 1.0:
 			continue
 		var center := (a + b) * 0.5
+		road_segments.append({"a": Vector3(a.x, 0.0, a.y), "b": Vector3(b.x, 0.0, b.y)})
 		var road := MeshInstance3D.new()
 		var mesh := BoxMesh.new()
 		mesh.size = Vector3(width, 0.12, length)
@@ -183,6 +187,14 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 		mesh_instance.mesh = mesh
 		mesh_instance.material_override = material
 		add_child(mesh_instance)
+
+
+func _spawn_city_life() -> void:
+	var city_life := Node3D.new()
+	city_life.name = "CityLife"
+	city_life.set_script(CITY_LIFE_SCRIPT)
+	add_child(city_life)
+	city_life.call("setup", road_segments)
 
 
 func _spawn_player() -> void:
