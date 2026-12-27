@@ -7,6 +7,8 @@ const CITY_LIFE_SCRIPT = preload("res://scripts/city_life.gd")
 
 var player: CharacterBody3D
 var road_segments: Array[Dictionary] = []
+var city_life: Node3D
+var active_vehicle: Node3D
 
 
 func _ready() -> void:
@@ -18,12 +20,46 @@ func _ready() -> void:
 	_create_mobile_controls()
 
 
+func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		_toggle_vehicle()
+	if active_vehicle != null:
+		var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		var direction := Vector3(input_vector.x, 0.0, input_vector.y)
+		if direction.length() > 0.01:
+			direction = direction.normalized()
+			active_vehicle.global_position += direction * 12.0 * delta
+			active_vehicle.rotation.y = atan2(direction.x, direction.z)
+			player.global_position = active_vehicle.global_position
+
+
+func _toggle_vehicle() -> void:
+	if city_life == null or player == null:
+		return
+	if active_vehicle == null:
+		var candidate: Node3D = city_life.call("find_nearest_car", player.global_position, 5.0)
+		if candidate == null:
+			return
+		active_vehicle = candidate
+		city_life.call("set_car_controlled", active_vehicle, true)
+		player.visible = false
+		player.set_physics_process(false)
+	else:
+		player.global_position = active_vehicle.global_position + active_vehicle.global_basis.x * 2.2
+		player.visible = true
+		player.set_physics_process(true)
+		city_life.call("set_car_controlled", active_vehicle, false)
+		active_vehicle = null
+
+
 func _setup_input() -> void:
 	_add_key_action("move_forward", KEY_W)
 	_add_key_action("move_back", KEY_S)
 	_add_key_action("move_left", KEY_A)
 	_add_key_action("move_right", KEY_D)
 	_add_key_action("jump", KEY_SPACE)
+	_add_key_action("interact", KEY_E)
+	_add_key_action("interact", KEY_E)
 	_add_key_action("move_forward", KEY_UP)
 	_add_key_action("move_back", KEY_DOWN)
 	_add_key_action("move_left", KEY_LEFT)
@@ -190,7 +226,7 @@ func _add_box(position: Vector3, size: Vector3, color: Color, solid: bool) -> vo
 
 
 func _spawn_city_life() -> void:
-	var city_life := Node3D.new()
+	city_life = Node3D.new()
 	city_life.name = "CityLife"
 	city_life.set_script(CITY_LIFE_SCRIPT)
 	add_child(city_life)
@@ -216,6 +252,16 @@ func _create_mobile_controls() -> void:
 	_make_hold_button(root, "▲", "move_forward", Vector2(96, -180), Vector2(160, -116), false)
 	_make_hold_button(root, "▼", "move_back", Vector2(96, -108), Vector2(160, -44), false)
 	_make_hold_button(root, "پرش", "jump", Vector2(-124, -104), Vector2(-28, -28), true)
+	var enter_button := Button.new()
+	enter_button.text = "سوار / پیاده"
+	enter_button.focus_mode = Control.FOCUS_NONE
+	enter_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	enter_button.offset_left = -190
+	enter_button.offset_top = -190
+	enter_button.offset_right = -28
+	enter_button.offset_bottom = -130
+	enter_button.pressed.connect(_toggle_vehicle)
+	root.add_child(enter_button)
 	_add_map_attribution(root)
 
 
