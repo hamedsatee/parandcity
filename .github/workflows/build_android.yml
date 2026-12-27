@@ -59,7 +59,9 @@ jobs:
         run: godot --headless --editor --path . --quit
 
       - name: Export Android APK
-        run: godot --headless --verbose --path . --export-debug "Android" build/PRAND_CITY.apk
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" build/PRAND_CITY.apk
 
       - name: Verify APK
         run: test -s build/PRAND_CITY.apk
