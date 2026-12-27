@@ -49,7 +49,7 @@ jobs:
 [resource]
 export/android/android_sdk_path = "/usr/local/lib/android/sdk"
 export/android/java_sdk_path = "$JAVA_HOME"
-EOF
+          EOF
 
       - name: Create Android debug signing key
         run: |
