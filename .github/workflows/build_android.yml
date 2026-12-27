@@ -27,10 +27,10 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android platform and build tools
+      - name: Install Android platform, NDK and build tools
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
 
       - name: Install Godot 4.3 and Android export templates
         run: |
@@ -47,8 +47,6 @@ jobs:
         run: |
           mkdir -p "$HOME/.config/godot"
           printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' 'export/android/android_sdk_path = "/usr/local/lib/android/sdk"' "export/android/java_sdk_path = \"$JAVA_HOME\"" > "$HOME/.config/godot/editor_settings-4.tres"
-          cat "$HOME/.config/godot/editor_settings-4.tres"
-          ls -la "$ANDROID_HOME/platform-tools/adb" "$ANDROID_HOME/build-tools/34.0.0"
 
       - name: Create Android debug signing key
         run: |
