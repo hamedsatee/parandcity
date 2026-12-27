@@ -1,0 +1,46 @@
+name: Fetch Parand phases 1-6 map
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-map:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch OpenStreetMap ways
+        run: |
+          mkdir -p data
+          cat > /tmp/query.overpass <<'EOF'
+          [out:json][timeout:180];
+          (
+            way["highway"](35.465,50.915,35.518,50.990);
+            way["building"](35.465,50.915,35.518,50.990);
+          );
+          out geom;
+          EOF
+          curl --fail --retry 3 --retry-delay 5 -A "PRAND-CITY-prototype/0.1 (map-data build)" \
+            --data-urlencode "data@/tmp/query.overpass" \
+            https://overpass-api.de/api/interpreter \
+            -o data/osm_raw.json
+
+      - name: Convert to compact game map
+        run: python3 tools/build_osm_data.py
+
+      - name: Commit generated map data
+        run: |
+          rm -f data/osm_raw.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/parand_phases_1_6.json
+          if git diff --cached --quiet; then
+            echo "No map-data changes."
+            exit 0
+          fi
+          git commit -m "data: import OpenStreetMap roads and buildings for Parand phases 1-6"
+          git push
