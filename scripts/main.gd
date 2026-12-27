@@ -9,6 +9,7 @@ var player: CharacterBody3D
 var road_segments: Array[Dictionary] = []
 var city_life: Node3D
 var active_vehicle: Node3D
+var vehicle_speed: float = 0.0
 
 
 func _ready() -> void:
@@ -23,14 +24,22 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
 		_toggle_vehicle()
-	if active_vehicle != null:
+	if active_vehicle != null and player != null:
 		var input_vector := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		var direction := Vector3(input_vector.x, 0.0, input_vector.y)
+		var camera_forward := -player.camera.global_basis.z
+		var camera_right := player.camera.global_basis.x
+		var direction := camera_right * input_vector.x + camera_forward * -input_vector.y
+		direction.y = 0.0
 		if direction.length() > 0.01:
 			direction = direction.normalized()
-			active_vehicle.global_position += direction * 12.0 * delta
-			active_vehicle.rotation.y = atan2(direction.x, direction.z)
-			player.global_position = active_vehicle.global_position
+			var target_speed := 15.0 if input_vector.y < -0.1 else -5.0
+			vehicle_speed = move_toward(vehicle_speed, target_speed, 10.0 * delta)
+			active_vehicle.global_position += direction * absf(vehicle_speed) * delta
+			var target_angle := atan2(direction.x, direction.z)
+			active_vehicle.rotation.y = lerp_angle(active_vehicle.rotation.y, target_angle, minf(7.0 * delta, 1.0))
+		else:
+			vehicle_speed = move_toward(vehicle_speed, 0.0, 12.0 * delta)
+		player.global_position = active_vehicle.global_position
 
 
 func _toggle_vehicle() -> void:
@@ -41,6 +50,7 @@ func _toggle_vehicle() -> void:
 		if candidate == null:
 			return
 		active_vehicle = candidate
+		vehicle_speed = 0.0
 		city_life.call("set_car_controlled", active_vehicle, true)
 		player.visible = false
 		player.set_physics_process(false)
@@ -50,6 +60,7 @@ func _toggle_vehicle() -> void:
 		player.set_physics_process(true)
 		city_life.call("set_car_controlled", active_vehicle, false)
 		active_vehicle = null
+		vehicle_speed = 0.0
 
 
 func _setup_input() -> void:
