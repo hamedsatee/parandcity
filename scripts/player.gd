@@ -94,8 +94,8 @@ func _build_hamed_avatar() -> void:
 
 	var skin := _material(Color(0.69, 0.48, 0.36))
 	var hair := _material(Color(0.075, 0.055, 0.045))
-	var jacket := _material(Color(0.12, 0.19, 0.27))
-	var jacket_light := _material(Color(0.19, 0.28, 0.37))
+	var jacket := _material(Color(0.025, 0.16, 0.095))
+	var jacket_light := _material(Color(0.82, 0.80, 0.70))
 	var pants := _material(Color(0.10, 0.12, 0.15))
 	var shoes := _material(Color(0.035, 0.04, 0.045))
 	var eye_mat := _material(Color(0.025, 0.02, 0.018))
@@ -110,6 +110,64 @@ func _build_hamed_avatar() -> void:
 	_add_sphere(_visual_root, "RightEar", Vector3(0.205, 1.73, 0), Vector3(0.045, 0.065, 0.045), skin)
 	_add_sphere(_visual_root, "LeftEye", Vector3(-0.073, 1.765, -0.177), Vector3(0.025, 0.025, 0.012), eye_mat)
 	_add_sphere(_visual_root, "RightEye", Vector3(0.073, 1.765, -0.177), Vector3(0.025, 0.025, 0.012), eye_mat)
+
+	# Dense curly black hair silhouette.
+	for i in range(22):
+		var angle := TAU * float(i) / 22.0
+		var curl_pos := Vector3(cos(angle) * 0.17, 1.91 + sin(angle * 3.0) * 0.025, sin(angle) * 0.145)
+		_add_sphere(_visual_root, "HairCurl_%02d" % i, curl_pos, Vector3(0.075, 0.075, 0.07), hair)
+	for i in range(9):
+		var curl_x := -0.16 + float(i) * 0.04
+		_add_sphere(_visual_root, "TopCurl_%02d" % i, Vector3(curl_x, 2.015 + sin(float(i)) * 0.012, -0.005), Vector3(0.065, 0.07, 0.065), hair)
+
+	# Round dark sunglasses and bridge.
+	var glasses := _material(Color(0.008, 0.009, 0.012))
+	_add_sphere(_visual_root, "LeftSunglassLens", Vector3(-0.09, 1.755, -0.194), Vector3(0.092, 0.105, 0.026), glasses)
+	_add_sphere(_visual_root, "RightSunglassLens", Vector3(0.09, 1.755, -0.194), Vector3(0.092, 0.105, 0.026), glasses)
+	_add_box(_visual_root, "GlassesBridge", Vector3(0, 1.79, -0.218), Vector3(0.055, 0.014, 0.014), glasses)
+	_add_box(_visual_root, "GlassesLeftArm", Vector3(-0.19, 1.79, -0.07), Vector3(0.018, 0.018, 0.22), glasses)
+	_add_box(_visual_root, "GlassesRightArm", Vector3(0.19, 1.79, -0.07), Vector3(0.018, 0.018, 0.22), glasses)
+
+	# Full beard and moustache silhouette.
+	var beard := _material(Color(0.035, 0.025, 0.022))
+	_add_sphere(_visual_root, "BeardMain", Vector3(0, 1.48, -0.105), Vector3(0.145, 0.19, 0.115), beard)
+	_add_sphere(_visual_root, "BeardTip", Vector3(0, 1.385, -0.07), Vector3(0.105, 0.12, 0.09), beard)
+	_add_sphere(_visual_root, "MoustacheLeft", Vector3(-0.065, 1.565, -0.17), Vector3(0.075, 0.035, 0.035), beard)
+	_add_sphere(_visual_root, "MoustacheRight", Vector3(0.065, 1.565, -0.17), Vector3(0.075, 0.035, 0.035), beard)
+
+	# Recognizable tattoo-inspired markings, including Saturn on forehead and rose on cheek.
+	var ink := _material(Color(0.10, 0.095, 0.085))
+	var rose := _material(Color(0.34, 0.055, 0.075))
+	_add_sphere(_visual_root, "SaturnPlanetTattoo", Vector3(-0.105, 1.91, -0.168), Vector3(0.052, 0.052, 0.012), ink)
+	var saturn_ring := MeshInstance3D.new()
+	saturn_ring.name = "SaturnRingTattoo"
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.055
+	ring_mesh.outer_radius = 0.066
+	saturn_ring.mesh = ring_mesh
+	saturn_ring.position = Vector3(-0.105, 1.91, -0.18)
+	saturn_ring.rotation_degrees = Vector3(90, -18, -22)
+	saturn_ring.scale = Vector3(1.0, 0.65, 1.0)
+	saturn_ring.material_override = ink
+	_visual_root.add_child(saturn_ring)
+	_add_sphere(_visual_root, "RoseTattooCenter", Vector3(0.145, 1.625, -0.171), Vector3(0.047, 0.055, 0.012), rose)
+	for i in range(5):
+		var petal_angle := TAU * float(i) / 5.0
+		_add_sphere(_visual_root, "RosePetal_%d" % i, Vector3(0.145 + cos(petal_angle) * 0.043, 1.625 + sin(petal_angle) * 0.045, -0.17), Vector3(0.025, 0.03, 0.009), ink)
+	_add_box(_visual_root, "CheekTattooLine", Vector3(-0.145, 1.57, -0.177), Vector3(0.012, 0.15, 0.008), ink)
+	_add_box(_visual_root, "NeckTattooLeft", Vector3(-0.075, 1.48, -0.09), Vector3(0.012, 0.16, 0.012), ink)
+	_add_box(_visual_root, "NeckTattooRight", Vector3(0.075, 1.48, -0.09), Vector3(0.012, 0.16, 0.012), ink)
+
+	# Knit sweater motif: pale chest band and small reindeer-like geometric emblems.
+	_add_box(_visual_root, "SweaterChestBand", Vector3(0, 1.08, -0.242), Vector3(0.43, 0.22, 0.012), jacket_light)
+	var pattern_green := _material(Color(0.035, 0.29, 0.16))
+	var pattern_brown := _material(Color(0.48, 0.30, 0.17))
+	for i in range(5):
+		var px := -0.18 + float(i) * 0.09
+		_add_sphere(_visual_root, "SweaterPatternGreen_%d" % i, Vector3(px, 1.12, -0.255), Vector3(0.025, 0.035, 0.009), pattern_green)
+	_add_sphere(_visual_root, "SweaterDeerHead", Vector3(0, 1.03, -0.257), Vector3(0.07, 0.07, 0.012), pattern_brown)
+	_add_box(_visual_root, "SweaterDeerAntlerL", Vector3(-0.07, 1.115, -0.258), Vector3(0.012, 0.09, 0.009), pattern_brown)
+	_add_box(_visual_root, "SweaterDeerAntlerR", Vector3(0.07, 1.115, -0.258), Vector3(0.012, 0.09, 0.009), pattern_brown)
 
 	_left_arm = _make_limb_pivot("LeftArm", Vector3(-0.30, 1.37, 0), skin, jacket, shoes)
 	_right_arm = _make_limb_pivot("RightArm", Vector3(0.30, 1.37, 0), skin, jacket, shoes)
